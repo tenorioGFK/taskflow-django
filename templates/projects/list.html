@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}Mis Proyectos – TaskFlow{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+    }
+    .stat-label {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+    }
+    .stat-value {
+        font-family: 'Syne', sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+    }
+    .stat-card:nth-child(1) .stat-value { color: var(--accent); }
+    .stat-card:nth-child(2) .stat-value { color: var(--accent3); }
+    .stat-card:nth-child(3) .stat-value { color: var(--warning); }
+    .stat-card:nth-child(4) .stat-value { color: var(--accent2); }
+
+    .filters {
+        display: flex;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .search-input {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 9px 14px;
+        color: var(--text);
+        font-family: 'DM Sans', sans-serif;
+        font-size: 0.9rem;
+        outline: none;
+        flex: 1;
+        min-width: 200px;
+        transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .filter-btn {
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all 0.2s;
+        font-family: 'DM Sans', sans-serif;
+    }
+    .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--accent); }
+
+    .projects-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 1.25rem;
+    }
+    .project-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+        transition: all 0.2s;
+        position: relative;
+        overflow: hidden;
+    }
+    .project-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+    .project-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .project-card:hover::before { opacity: 1; }
+
+    .project-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+    }
+    .project-name {
+        font-family: 'Syne', sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        text-decoration: none;
+        color: var(--text);
+        flex: 1;
+        margin-right: 0.5rem;
+    }
+    .project-name:hover { color: var(--accent); }
+    .project-desc {
+        color: var(--text-muted);
+        font-size: 0.87rem;
+        margin-bottom: 1rem;
+        line-height: 1.5;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .project-progress {
+        margin-bottom: 0.75rem;
+    }
+    .project-progress-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
+    .project-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+    }
+    .task-count {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+    }
+    .project-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+    @media (max-width: 768px) {
+        .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        .projects-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="padding-top: 1.5rem;">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Mis Proyectos</h1>
+            <p class="page-subtitle">Gestiona y organiza todos tus proyectos</p>
+        </div>
+        <a href="{% url 'projects:create' %}" class="btn btn-primary">+ Nuevo Proyecto</a>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Total Proyectos</div>
+            <div class="stat-value">{{ total_projects }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Activos</div>
+            <div class="stat-value">{{ active_projects }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Completados</div>
+            <div class="stat-value">{{ completed_projects }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Tareas</div>
+            <div class="stat-value">{{ total_tasks }}</div>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <form method="get" class="filters">
+        <input type="text" name="q" class="search-input" placeholder="🔍 Buscar proyectos..." value="{{ search_query }}">
+        <a href="?" class="filter-btn {% if not status_filter %}active{% endif %}">Todos</a>
+        <a href="?status=active" class="filter-btn {% if status_filter == 'active' %}active{% endif %}">Activos</a>
+        <a href="?status=completed" class="filter-btn {% if status_filter == 'completed' %}active{% endif %}">Completados</a>
+        <a href="?status=paused" class="filter-btn {% if status_filter == 'paused' %}active{% endif %}">Pausados</a>
+        <button type="submit" class="btn btn-secondary btn-sm">Buscar</button>
+    </form>
+
+    <!-- Grid de proyectos -->
+    {% if projects %}
+    <div class="projects-grid">
+        {% for project in projects %}
+        {% with counts=project.get_task_counts progress=project.get_progress %}
+        <div class="project-card">
+            <div class="project-header">
+                <a href="{% url 'projects:detail' project.pk %}" class="project-name">{{ project.name }}</a>
+                <span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span>
+            </div>
+            {% if project.description %}
+            <p class="project-desc">{{ project.description }}</p>
+            {% endif %}
+
+            <div class="project-progress">
+                <div class="project-progress-label">
+                    <span>Progreso</span>
+                    <span>{{ progress }}%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {{ progress }}%"></div>
+                </div>
+            </div>
+
+            <div class="project-meta">
+                <span class="task-count">
+                    📋 {{ counts.total }} tarea{% if counts.total != 1 %}s{% endif %}
+                    · ✅ {{ counts.done }} completada{% if counts.done != 1 %}s{% endif %}
+                </span>
+                <div class="project-actions">
+                    <a href="{% url 'projects:update' project.pk %}" class="btn btn-secondary btn-sm">Editar</a>
+                    <a href="{% url 'projects:detail' project.pk %}" class="btn btn-primary btn-sm">Ver →</a>
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📁</div>
+        <h3>No hay proyectos todavía</h3>
+        <p>{% if search_query %}No se encontraron proyectos para "{{ search_query }}"{% else %}Crea tu primer proyecto para comenzar{% endif %}</p>
+        {% if not search_query %}
+        <a href="{% url 'projects:create' %}" class="btn btn-primary" style="margin-top:1.5rem;">+ Crear primer proyecto</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

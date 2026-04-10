@@ -1,0 +1,366 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ project.name }} – TaskFlow{% endblock %}
+
+{% block extra_css %}
+<style>
+    .project-hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .project-hero::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .project-hero-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+    .project-hero-title {
+        font-family: 'Syne', sans-serif;
+        font-size: 1.75rem;
+        font-weight: 700;
+    }
+    .project-hero-actions { display: flex; gap: 0.75rem; }
+    .project-desc {
+        color: var(--text-muted);
+        margin-bottom: 1.25rem;
+        line-height: 1.6;
+    }
+    .project-stats-row {
+        display: flex;
+        gap: 2rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .mini-stat {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+    .mini-stat strong { color: var(--text); }
+
+    .progress-section { margin-top: 1.25rem; }
+    .progress-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+    }
+    .progress-bar { height: 8px; }
+
+    /* KANBAN */
+    .kanban-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.25rem;
+    }
+    .kanban-title {
+        font-family: 'Syne', sans-serif;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+    .kanban-board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.25rem;
+    }
+    .kanban-col {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1rem;
+        min-height: 300px;
+    }
+    .kanban-col-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border);
+    }
+    .kanban-col-title {
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+    }
+    .kanban-count {
+        background: var(--surface2);
+        color: var(--text-muted);
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 0.75rem;
+    }
+    .task-card {
+        background: var(--surface2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.875rem;
+        margin-bottom: 0.75rem;
+        transition: all 0.2s;
+    }
+    .task-card:hover { border-color: var(--accent); }
+    .task-title {
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+        color: var(--text);
+    }
+    .task-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0.5rem;
+    }
+    .task-actions {
+        display: flex;
+        gap: 0.4rem;
+    }
+    .task-btn {
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        border-radius: 6px;
+        padding: 3px 8px;
+        font-size: 0.75rem;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        font-family: 'DM Sans', sans-serif;
+        transition: all 0.2s;
+    }
+    .task-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .task-btn-danger:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* MODAL */
+    .add-task-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        background: none;
+        border: 1px dashed var(--border);
+        color: var(--text-muted);
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        font-family: 'DM Sans', sans-serif;
+        transition: all 0.2s;
+        margin-top: 0.5rem;
+    }
+    .add-task-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    @media (max-width: 900px) {
+        .kanban-board { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="padding-top: 1.5rem;">
+    <!-- Breadcrumb -->
+    <div style="margin-bottom:1rem; font-size:0.85rem; color:var(--text-muted);">
+        <a href="{% url 'projects:list' %}" style="color:var(--text-muted); text-decoration:none;">Proyectos</a>
+        <span style="margin:0 0.5rem;">›</span>
+        <span style="color:var(--text);">{{ project.name }}</span>
+    </div>
+
+    <!-- Hero del proyecto -->
+    <div class="project-hero">
+        <div class="project-hero-header">
+            <h1 class="project-hero-title">{{ project.name }}</h1>
+            <div class="project-hero-actions">
+                <a href="{% url 'projects:update' project.pk %}" class="btn btn-secondary btn-sm">✏️ Editar</a>
+                <a href="{% url 'projects:delete' project.pk %}" class="btn btn-danger btn-sm">🗑️ Eliminar</a>
+            </div>
+        </div>
+
+        {% if project.description %}
+        <p class="project-desc">{{ project.description }}</p>
+        {% endif %}
+
+        <div class="project-stats-row">
+            <div class="mini-stat">Estado: <span class="badge badge-{{ project.status }}" style="margin-left:4px;">{{ project.get_status_display }}</span></div>
+            <div class="mini-stat">📋 Tareas: <strong>{{ task_counts.total }}</strong></div>
+            {% if project.deadline %}
+            <div class="mini-stat">📅 Límite: <strong>{{ project.deadline }}</strong></div>
+            {% endif %}
+            <div class="mini-stat">📅 Creado: <strong>{{ project.created_at|date:"d/m/Y" }}</strong></div>
+        </div>
+
+        <div class="progress-section">
+            <div class="progress-label">
+                <span>Progreso general</span>
+                <strong>{{ progress }}%</strong>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width:{{ progress }}%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tablero Kanban -->
+    <div class="kanban-header">
+        <h2 class="kanban-title">Tablero de Tareas</h2>
+        <button class="btn btn-primary btn-sm" onclick="openModal()">+ Nueva Tarea</button>
+    </div>
+
+    <div class="kanban-board">
+        <!-- Por hacer -->
+        <div class="kanban-col">
+            <div class="kanban-col-header">
+                <span class="kanban-col-title">⬜ Por hacer</span>
+                <span class="kanban-count">{{ task_counts.todo }}</span>
+            </div>
+            {% for task in tasks_todo %}
+            <div class="task-card">
+                <div class="task-title">{{ task.title }}</div>
+                {% if task.description %}<div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">{{ task.description|truncatechars:60 }}</div>{% endif %}
+                <div class="task-footer">
+                    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                        <span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                        {% if task.due_date %}<span style="font-size:0.75rem;color:var(--text-muted);">📅 {{ task.due_date }}</span>{% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <a href="{% url 'projects:task_toggle' task.pk %}" class="task-btn">▶ Iniciar</a>
+                        <form method="post" action="{% url 'projects:task_delete' task.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="task-btn task-btn-danger" onclick="return confirm('¿Eliminar esta tarea?')">✕</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:1rem;">Sin tareas</p>
+            {% endfor %}
+            <button class="add-task-btn" onclick="openModal()">+ Agregar tarea</button>
+        </div>
+
+        <!-- En progreso -->
+        <div class="kanban-col">
+            <div class="kanban-col-header">
+                <span class="kanban-col-title">🔄 En progreso</span>
+                <span class="kanban-count">{{ task_counts.in_progress }}</span>
+            </div>
+            {% for task in tasks_in_progress %}
+            <div class="task-card">
+                <div class="task-title">{{ task.title }}</div>
+                {% if task.description %}<div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.4rem;">{{ task.description|truncatechars:60 }}</div>{% endif %}
+                <div class="task-footer">
+                    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                        <span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                        {% if task.due_date %}<span style="font-size:0.75rem;color:var(--text-muted);">📅 {{ task.due_date }}</span>{% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <a href="{% url 'projects:task_toggle' task.pk %}" class="task-btn">✅ Completar</a>
+                        <form method="post" action="{% url 'projects:task_delete' task.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="task-btn task-btn-danger" onclick="return confirm('¿Eliminar?')">✕</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:1rem;">Sin tareas</p>
+            {% endfor %}
+        </div>
+
+        <!-- Completadas -->
+        <div class="kanban-col">
+            <div class="kanban-col-header">
+                <span class="kanban-col-title">✅ Completadas</span>
+                <span class="kanban-count">{{ task_counts.done }}</span>
+            </div>
+            {% for task in tasks_done %}
+            <div class="task-card" style="opacity:0.7;">
+                <div class="task-title" style="text-decoration:line-through;">{{ task.title }}</div>
+                <div class="task-footer">
+                    <span class="badge badge-done">Completada</span>
+                    <div class="task-actions">
+                        <a href="{% url 'projects:task_toggle' task.pk %}" class="task-btn">↩ Reabrir</a>
+                        <form method="post" action="{% url 'projects:task_delete' task.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="task-btn task-btn-danger" onclick="return confirm('¿Eliminar?')">✕</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p style="font-size:0.82rem;color:var(--text-muted);text-align:center;padding:1rem;">Sin tareas</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal nueva tarea -->
+<div class="modal-overlay" id="taskModal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Nueva Tarea</span>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <form method="post" action="{% url 'projects:task_create' project.pk %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>{{ task_form.title.label }}</label>
+                {{ task_form.title }}
+            </div>
+            <div class="form-group">
+                <label>{{ task_form.description.label }}</label>
+                {{ task_form.description }}
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                <div class="form-group">
+                    <label>{{ task_form.priority.label }}</label>
+                    {{ task_form.priority }}
+                </div>
+                <div class="form-group">
+                    <label>{{ task_form.status.label }}</label>
+                    {{ task_form.status }}
+                </div>
+            </div>
+            <div class="form-group">
+                <label>{{ task_form.due_date.label }}</label>
+                {{ task_form.due_date }}
+            </div>
+            <div style="display:flex;gap:0.75rem;justify-content:flex-end;margin-top:1rem;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Crear Tarea</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function openModal() {
+        document.getElementById('taskModal').classList.add('active');
+    }
+    function closeModal() {
+        document.getElementById('taskModal').classList.remove('active');
+    }
+    document.getElementById('taskModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+</script>
+{% endblock %}

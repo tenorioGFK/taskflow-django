@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar Proyecto – TaskFlow{% endblock %}
+
+{% block content %}
+<div style="max-width:500px; margin:3rem auto;">
+    <div class="card" style="text-align:center; padding:2.5rem;">
+        <div style="font-size:3rem; margin-bottom:1rem;">⚠️</div>
+        <h2 style="font-family:'Syne',sans-serif; font-size:1.4rem; margin-bottom:0.75rem;">¿Eliminar proyecto?</h2>
+        <p style="color:var(--text-muted); margin-bottom:0.5rem;">Estás a punto de eliminar <strong style="color:var(--text);">{{ object.name }}</strong>.</p>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:2rem;">
+            Esta acción eliminará también todas las tareas asociadas y no puede deshacerse.
+        </p>
+        <div style="display:flex; gap:0.75rem; justify-content:center;">
+            <a href="{% url 'projects:detail' object.pk %}" class="btn btn-secondary">Cancelar</a>
+            <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
